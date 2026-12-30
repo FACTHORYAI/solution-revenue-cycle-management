@@ -1,0 +1,188 @@
+[solution]
+id = "com.facthory.revenue_cycle_management"
+title = "Revenue Cycle Management"
+version = "0.1.0"
+contract = "0-draft"
+licence = "Apache-2.0"
+health_related = true
+
+# Sample tables. All synthetic, generated for this repository (CC0-1.0); see data/README.md.
+[[dataset]]
+name = "documents_raw"
+path = "data/sample/documents_raw.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "documents"
+path = "data/sample/documents.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "ref_icd10_cm"
+path = "data/sample/ref_icd10_cm.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "ref_cpt_hcpcs"
+path = "data/sample/ref_cpt_hcpcs.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "ref_carc"
+path = "data/sample/ref_carc.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "document_extractions"
+path = "data/sample/document_extractions.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "extracted_identifiers"
+path = "data/sample/extracted_identifiers.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "validated_codes"
+path = "data/sample/validated_codes.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "document_code_summary"
+path = "data/sample/document_code_summary.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "document_scores"
+path = "data/sample/document_scores.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "review_queue"
+path = "data/sample/review_queue.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "claim_lines"
+path = "data/sample/claim_lines.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "remit_adjudications"
+path = "data/sample/remit_adjudications.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "denial_appeals"
+path = "data/sample/denial_appeals.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "denial_facts"
+path = "data/sample/denial_facts.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "denial_by_payer"
+path = "data/sample/denial_by_payer.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "denial_by_reason"
+path = "data/sample/denial_by_reason.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "denial_by_service_line"
+path = "data/sample/denial_by_service_line.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "denial_trend"
+path = "data/sample/denial_trend.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "document_summary"
+path = "data/sample/document_summary.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+[[dataset]]
+name = "code_status_summary"
+path = "data/sample/code_status_summary.parquet"
+synthetic = true
+licence = "CC0-1.0"
+
+# extract_documents takes a TextModel as a third argument; Facthory provides model
+# access. The repository ships a recorded stand-in (text/recorded.py).
+[[job]]
+name = "prepare_documents"
+entry = "revenue_cycle_management.jobs.prepare_documents:run"
+mode = "call"
+inputs = ["documents_raw"]
+outputs = ["documents"]
+
+[[job]]
+name = "extract_documents"
+entry = "revenue_cycle_management.jobs.extract_documents:run"
+mode = "job"
+inputs = ["documents"]
+outputs = ["document_extractions", "extracted_identifiers", "rejected_extractions"]
+
+[[job]]
+name = "validate_codes"
+entry = "revenue_cycle_management.jobs.validate_codes:run"
+mode = "call"
+inputs = ["extracted_identifiers", "ref_icd10_cm", "ref_cpt_hcpcs"]
+outputs = ["validated_codes", "document_code_summary"]
+
+[[job]]
+name = "score_documents"
+entry = "revenue_cycle_management.jobs.score_documents:run"
+mode = "call"
+inputs = ["document_extractions", "document_code_summary", "extracted_identifiers"]
+outputs = ["document_scores", "review_queue"]
+
+[[job]]
+name = "build_denial_facts"
+entry = "revenue_cycle_management.jobs.build_denial_facts:run"
+mode = "call"
+inputs = ["claim_lines", "remit_adjudications", "denial_appeals", "ref_carc"]
+outputs = ["denial_facts"]
+
+[[job]]
+name = "denial_summary"
+entry = "revenue_cycle_management.jobs.denial_summary:run"
+mode = "call"
+inputs = ["denial_facts"]
+outputs = ["denial_by_payer", "denial_by_reason", "denial_by_service_line", "denial_trend"]
+
+[[job]]
+name = "document_summary"
+entry = "revenue_cycle_management.jobs.document_summary:run"
+mode = "call"
+inputs = ["document_scores", "validated_codes"]
+outputs = ["document_summary", "code_status_summary"]
+
+[skill]
+instructions = "skills/revenue_cycle_management.md"
